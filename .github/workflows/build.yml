@@ -1,0 +1,36 @@
+name: APK derle
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Projeyi ac
+        run: unzip -o nexus-spatial-build.zip
+      - name: El takibi modelini indir
+        run: |
+          curl -fL --create-dirs -o android/app/src/main/assets/gesture_recognizer.task \
+            https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task
+      - name: Android SDK
+        run: |
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDK" --licenses > /dev/null || true
+          "$SDK" "platforms;android-35" "build-tools;35.0.0"
+      - name: Derle
+        run: |
+          curl -fL -o gradle.zip https://services.gradle.org/distributions/gradle-8.14.3-bin.zip
+          unzip -q gradle.zip
+          ./gradle-8.14.3/bin/gradle -p android :app:assembleRelease --no-daemon
+          cp android/app/build/outputs/apk/release/app-release.apk nexus-spatial.apk
+      - name: APK yayinla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "apk-${{ github.run_number }}-${{ github.run_attempt }}" nexus-spatial.apk --title "Nexus Spatial APK" --notes "Otomatik derleme"
